@@ -24,7 +24,7 @@ Web latihan Olimpiade Matematika Sains Indonesia (OMSI) untuk kelas 4 SD: IPA + 
 - Level: 1 Mudah (konsep), 2 Sedang (setara contoh OMSI), 3 Sulit (nalar beberapa langkah).
 
 ## Konfigurasi yang sering diubah (app.js)
-- `QT` — waktu per soal Tantangan (detik), saat ini 120 untuk semua level.
+- `QT` — waktu per soal Tantangan (detik): Mudah 125, Sedang 110, Sulit 90.
 - `SIMCFG` — komposisi & durasi simulasi (`full`: 15 MTK + 25 IPA, 90 menit; `half`: 8 + 12, 45 menit).
 - Skor tantangan di `chAnswer()`; lencana di `BADGES`; peringkat di `RANKS`.
 

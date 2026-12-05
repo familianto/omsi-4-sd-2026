@@ -7,7 +7,7 @@ Tanggal: 5 Desember 2026 (sehari sebelum babak penyisihan OMSI-11, Minggu 6 Des,
 - Versi pertama selesai di chat Claude dan terbit sebagai artifact claude.ai: https://claude.ai/artifact/TWPoVR4DxE6F2rZ93R7RVd
 - Isi bank soal: 108 IPA tulisan tangan (L1 39, L2 35, L3 34), 15 soal logika/matematika tetap, 32 generator acak (26 Matematika, 6 IPA berbasis data), 19 pembahasan contoh soal resmi.
 - Sudah diuji: semua generator × 400 percobaan tanpa opsi ganda/NaN; uji Playwright desktop & HP tanpa error; tidak ada soal berulang lintas sesi (latihan + tantangan + 1 simulasi penuh).
-- Perubahan terakhir: waktu per soal Tantangan menjadi 120 detik (`QT` di `src/app.js`).
+- Perubahan terakhir: waktu per soal Tantangan per level — Mudah 125, Sedang 110, Sulit 90 detik (`QT` di `src/app.js`).
 
 ## Catatan
 - Contoh no. 8 (labirin) tidak diberi kunci karena harus ditelusuri pada gambar.
