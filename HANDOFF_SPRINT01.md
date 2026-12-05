@@ -9,6 +9,8 @@ Tanggal: 5 Desember 2026 (sehari sebelum babak penyisihan OMSI-11, Minggu 6 Des,
 - Sudah diuji: semua generator × 400 percobaan tanpa opsi ganda/NaN; uji Playwright desktop & HP tanpa error; tidak ada soal berulang lintas sesi (latihan + tantangan + 1 simulasi penuh).
 - Perubahan terakhir: waktu per soal Tantangan per level — Mudah 125, Sedang 110, Sulit 90 detik (`QT` di `src/app.js`).
 
+- Pembahasan bertahap (5 Des): setiap soal di Latihan kini menampilkan teori dasar (52 kartu, banyak dengan gambar/tabel), langkah penyelesaian bernomor, dan visual khusus soal (grafik, model batang, tabel kelipatan, jam, garis waktu, dll.). Di Simulasi/Tantangan/Daftar soal teori dilipat secara bawaan.
+
 ## Catatan
 - Contoh no. 8 (labirin) tidak diberi kunci karena harus ditelusuri pada gambar.
 - Kunci contoh no. 19 (difusi) adalah analisis sendiri, bukan kunci resmi.

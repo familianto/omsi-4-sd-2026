@@ -28,7 +28,7 @@ const hsh = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) 
 const FIXED = [...IPA, ...MTK].map(x => ({ ...x, key: `f-${x.subj}-${x.l}-${hsh(x.q.id)}` }));
 function makeQ(raw) {
   const idx = shuffle([0, 1, 2, 3]);
-  return { key: raw.key, subj: raw.subj, l: raw.l, t: raw.t, q: raw.q, fig: raw.fig || raw.figL || '', opts: idx.map(i => raw.o[i]), ans: idx.indexOf(raw.ans ?? 0), e: raw.e };
+  return { key: raw.key, vkey: raw.vkey, th: raw.th, subj: raw.subj, l: raw.l, t: raw.t, q: raw.q, fig: raw.fig || raw.figL || '', opts: idx.map(i => raw.o[i]), ans: idx.indexOf(raw.ans ?? 0), e: raw.e };
 }
 function genOne(g, l) {
   for (let k = 0; k < 8; k++) { const r = g.f(l); if (r && r.o && r.o.length === 4) return { ...r, subj: g.subj, t: g.t, l }; }
@@ -72,10 +72,14 @@ function qHTML(q, o = {}) {
   }).join('');
   return `${meta}<div class="qtext">${tx(q.q)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}<div class="opts ${compactOpts ? 'ch-opts' : ''}" role="group">${opts}</div>`;
 }
-function expHTML(q, picked) {
+function expHTML(q, picked, mode = 'full') {
   const st = picked == null ? 'blank' : picked === q.ans ? 'ok' : 'no';
   const h = st === 'ok' ? t('Tepat sekali!', 'Spot on!') : st === 'no' ? t('Belum tepat.', 'Not quite.') : t('Tidak dijawab.', 'Not answered.');
-  return `<div class="exp ${st}"><div class="h">${h} ${t('Jawaban', 'Answer')}: ${LET[q.ans]}</div><div>${tx(q.e)}</div></div>`;
+  const L = LL(), li = S.lang === 'id' ? 0 : 1, T = TH[thFor(q)], viz = vizFor(q, L), steps = stepsOf(q, L);
+  const thHTML = T ? `<details class="th" ${mode === 'full' ? 'open' : ''}><summary><span class="tag2">${t('Teori dasar', 'Key idea')}</span><span>${T.t[li]}</span></summary><div class="thb">${T.b[li]}</div>${T.v ? `<div class="viz">${T.v(L)}</div>` : ''}</details>` : '';
+  const stHTML = `<div class="stp"><div class="sh"><span class="tag2">${t('Pembahasan', 'Solution')}</span>${t('Langkah demi langkah', 'Step by step')}</div><ol>${steps.map(s => `<li>${s}</li>`).join('')}<li class="fin">${t('Jadi, jawabannya', 'So the answer is')} <b>${LET[q.ans]}. ${tx(q.opts[q.ans])}</b></li></ol></div>`;
+  const vzHTML = viz ? `<div class="viz"><div class="cap">${t('Gambaran soal ini', 'Picture of this problem')}</div>${viz}</div>` : '';
+  return `<div class="exp ${st}"><div class="h">${h} ${t('Jawaban', 'Answer')}: ${LET[q.ans]}</div>${thHTML}${stHTML}${vzHTML}</div>`;
 }
 function lvlPicker() {
   return `<div class="lvl" role="group" aria-label="${t('Tingkat kesulitan', 'Difficulty')}">${[1, 2, 3].map(l => `<button data-level="${l}" aria-pressed="${S.level === l}"><b>${dots(l)}${lvName(l)}</b><span>${t(LV[l][2], LV[l][3])}</span></button>`).join('')}</div>`;
@@ -156,7 +160,7 @@ function vHome() {
 const P = { mode: 'one', subj: 'all', topic: '', list: [], i: 0, picked: null, checked: false, ok: 0, done: 0, bank: null, bankN: 12, src: null };
 function practiceDraw() {
   const l = S.level;
-  if (P.src === 'contoh') { P.list = shuffle(CONTOH.filter(c => c.a >= 0).map(c => makeQ({ key: 'c' + c.n, subj: c.s, l: 2, t: c.s === 'ipa' ? 'percobaan' : 'logika', q: c.q, fig: c.fig, o: c.o, ans: c.a, e: c.e }))); return; }
+  if (P.src === 'contoh') { P.list = shuffle(CONTOH.filter(c => c.a >= 0).map(c => makeQ({ key: 'c' + c.n, vkey: CONTOH_KEY[c.n], th: CONTOH_TH[c.n] || TH_PREFIX[keyPrefix(CONTOH_KEY[c.n])], subj: c.s, l: 2, t: c.s === 'ipa' ? 'percobaan' : 'logika', q: c.q, fig: c.fig, o: c.o, ans: c.a, e: c.e }))); return; }
   if (P.subj === 'all') P.list = shuffle([...draw('ipa', l, 5, P.topic && TOPICS.ipa.includes(P.topic) ? P.topic : null), ...draw('mtk', l, 5, P.topic && TOPICS.mtk.includes(P.topic) ? P.topic : null)]);
   else P.list = draw(P.subj, l, 10, P.topic || null);
   markSeen(P.list);
@@ -187,7 +191,7 @@ function bankHTML() {
   }
   const items = P.bank.slice(0, P.bankN).map((q, i) => `<article class="qd"><div class="qmeta" style="margin-bottom:10px"><span class="qnum">${i + 1}</span><span class="chip">${t(SUBJ[q.subj][0], SUBJ[q.subj][1])} · ${t(TOPIC[q.t][0], TOPIC[q.t][1])}</span></div><div class="qtext" style="font-size:18px">${tx(q.q)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}
   <ul class="olist">${q.opts.map((o, j) => `<li data-k="${j === q.ans ? 1 : 0}"><span class="bub">${LET[j]}</span><span>${tx(o)}</span></li>`).join('')}</ul>
-  <details><summary>${t('Lihat kunci & pembahasan', 'Show answer & explanation')}</summary>${expHTML(q, q.ans).replace(/<div class="h">.*?<\/div>/, `<div class="h">${t('Jawaban', 'Answer')}: ${LET[q.ans]}</div>`)}</details></article>`).join('');
+  <details><summary>${t('Lihat kunci & pembahasan', 'Show answer & explanation')}</summary>${expHTML(q, q.ans, 'compact').replace(/<div class="h">.*?<\/div>/, `<div class="h">${t('Jawaban', 'Answer')}: ${LET[q.ans]}</div>`)}</details></article>`).join('');
   return `<p class="mut">${t(`${P.bank.length} soal pada level ini. Soal hitungan diacak ulang setiap kali daftar dibuat.`, `${P.bank.length} questions at this level. Number questions are regenerated each time the list is built.`)}</p>
   <div class="qlist">${items}</div>
   <div class="row">${P.bankN < P.bank.length ? `<button class="btn" data-act="bmore">${t('Tampilkan lebih banyak', 'Show more')}</button>` : ''}<button class="btn" data-act="bnew">${t('Buat ulang soal hitungan', 'Regenerate number questions')}</button></div>`;
@@ -229,7 +233,7 @@ function vChallenge() {
   return `<div class="narrow"><div class="ch-top"><span class="qnum">${t('Soal', 'Question')} ${C.i + 1} / ${C.list.length}</span><span class="streak">${C.streak >= 2 ? t(`Beruntun ${C.streak}`, `Streak ${C.streak}`) : ''}</span><span class="pts" id="cpts">${nf(C.score)}</span></div>
   <div class="tbar" id="tbar"><i style="width:${fb ? 0 : C.left / tot * 100}%"></i></div>
   <article class="qcard">${qHTML(q, { picked: C.picked, reveal: fb, compactOpts: true })}
-  ${fb ? `<div class="burst ${C.picked === q.ans ? 'ok' : 'no'}"><b>${C.picked === q.ans ? '+' + nf(C.gained) : C.picked == null ? t('Waktu habis', "Time's up") : t('Belum tepat', 'Not quite')}</b><span>${C.picked === q.ans ? (C.streak >= 2 ? t(`Beruntun ${C.streak}! Bonus beruntun ikut dihitung.`, `Streak ${C.streak}! Streak bonus included.`) : t('Hebat!', 'Great!')) : t('Tidak apa-apa, baca penjelasannya ya.', 'That is okay, read the explanation.')}</span></div>${expHTML(q, C.picked).replace(/<div class="h">.*?<\/div>/, '')}
+  ${fb ? `<div class="burst ${C.picked === q.ans ? 'ok' : 'no'}"><b>${C.picked === q.ans ? '+' + nf(C.gained) : C.picked == null ? t('Waktu habis', "Time's up") : t('Belum tepat', 'Not quite')}</b><span>${C.picked === q.ans ? (C.streak >= 2 ? t(`Beruntun ${C.streak}! Bonus beruntun ikut dihitung.`, `Streak ${C.streak}! Streak bonus included.`) : t('Hebat!', 'Great!')) : t('Tidak apa-apa, baca penjelasannya ya.', 'That is okay, read the explanation.')}</span></div>${expHTML(q, C.picked, 'compact').replace(/<div class="h">.*?<\/div>/, '')}
   <div class="qnav"><span></span><button class="btn pri" data-act="cnext">${C.i + 1 < C.list.length ? t('Lanjut →', 'Next →') : t('Lihat hasil →', 'See results →')}</button></div>` : ''}</article></div>`;
 }
 function chStart() {
@@ -351,7 +355,7 @@ function simResult() {
   <section class="stack" style="--g:16px"><h2>${t('Jawaban & pembahasan', 'Answers & explanations')}</h2>
   <div class="grid">${s.qs.map((q, i) => `<button data-rgoto="${i}" class="${s.ans[i] == null ? '' : s.ans[i] === q.ans ? 'r-ok' : 'r-no'}">${i + 1}</button>`).join('')}</div>
   <div class="seg" role="group">${[['all', 'Semua', 'All'], ['no', 'Salah', 'Wrong'], ['bl', 'Kosong', 'Blank'], ['ok', 'Benar', 'Right']].map(f => `<button data-rf="${f[0]}" aria-pressed="${reviewFilter === f[0]}">${t(f[1], f[2])}</button>`).join('')}</div>
-  <div class="qlist">${list.length ? list.map(x => `<article class="qcard" id="rv${x.i}">${qHTML(x.q, { num: x.i + 1, total: s.qs.length, picked: x.a, reveal: true, tagExtra: `<span class="chip ${x.a == null ? '' : x.a === x.q.ans ? 'ok' : 'no'}">${x.a == null ? '0' : x.a === x.q.ans ? '+4' : '−1'}</span>` })}${expHTML(x.q, x.a)}</article>`).join('') : `<p class="mut">${t('Tidak ada soal pada filter ini.', 'No questions in this filter.')}</p>`}</div></section></div>`;
+  <div class="qlist">${list.length ? list.map(x => `<article class="qcard" id="rv${x.i}">${qHTML(x.q, { num: x.i + 1, total: s.qs.length, picked: x.a, reveal: true, tagExtra: `<span class="chip ${x.a == null ? '' : x.a === x.q.ans ? 'ok' : 'no'}">${x.a == null ? '0' : x.a === x.q.ans ? '+4' : '−1'}</span>` })}${expHTML(x.q, x.a, 'compact')}</article>`).join('') : `<p class="mut">${t('Tidak ada soal pada filter ini.', 'No questions in this filter.')}</p>`}</div></section></div>`;
 }
 after.simulasi = () => {
   clearInterval(simTimer);
@@ -365,7 +369,7 @@ function vSample() {
   <div><button class="btn acc" data-act="contoh-practice">${t('Kerjakan contoh ini sebagai latihan', 'Try these as practice')}</button></div>
   <div class="qlist">${CONTOH.map(c => `<article class="qd"><div class="qmeta" style="margin-bottom:10px"><span class="qnum">${t('No.', 'No.')} ${c.n}</span><span class="chip">${t(SUBJ[c.s][0], SUBJ[c.s][1])}</span></div><div class="qtext" style="font-size:18px">${tx(c.q)}</div>${c.fig ? `<div class="figwrap">${c.fig}</div>` : ''}
   <ul class="olist">${c.o.map((o, j) => `<li data-k="${j === c.a ? 1 : 0}"><span class="bub">${LET[j]}</span><span>${tx(o)}</span></li>`).join('')}</ul>
-  <details><summary>${t('Lihat kunci & pembahasan', 'Show answer & explanation')}</summary><div class="exp"><div class="h">${c.a >= 0 ? t('Jawaban', 'Answer') + ': ' + LET[c.a] : t('Lihat gambar pada lembar contoh', 'See the picture on the sample sheet')}</div><div>${tx(c.e)}</div></div></details></article>`).join('')}</div></div>`;
+  <details><summary>${t('Lihat kunci & pembahasan', 'Show answer & explanation')}</summary>${c.a >= 0 ? expHTML({ key: 'c' + c.n, vkey: CONTOH_KEY[c.n], th: CONTOH_TH[c.n] || TH_PREFIX[keyPrefix(CONTOH_KEY[c.n])], q: c.q, e: c.e, opts: c.o, ans: c.a, t: c.s === 'ipa' ? 'percobaan' : 'logika', subj: c.s }, c.a, 'full').replace(/<div class="h">.*?<\/div>/, `<div class="h">${t('Jawaban', 'Answer')}: ${LET[c.a]}</div>`) : `<div class="exp"><div class="h">${t('Lihat gambar pada lembar contoh', 'See the picture on the sample sheet')}</div><div>${tx(c.e)}</div></div>`}</details></article>`).join('')}</div></div>`;
 }
 
 /* ---------- Event ---------- */
@@ -391,7 +395,7 @@ document.addEventListener('click', e => {
     if (d.opt != null && C.phase === 'q') return chAnswer(+d.opt);
     if (d.act === 'cnext') { if (C.i + 1 < C.list.length) { C.i++; C.picked = null; C.phase = 'q'; chTick(); render(); window.scrollTo(0, 0); } else chFinish(); return; }
     if (d.act === 'csetup') { C.phase = 'setup'; render(); return; }
-    if (d.act === 'creview') { $('#crev').innerHTML = `<div class="qlist">${C.list.map((q, i) => `<article class="qcard">${qHTML(q, { num: i + 1, total: C.list.length, picked: C.answers[i], reveal: true })}${expHTML(q, C.answers[i])}</article>`).join('')}</div>`; el.disabled = true; return; }
+    if (d.act === 'creview') { $('#crev').innerHTML = `<div class="qlist">${C.list.map((q, i) => `<article class="qcard">${qHTML(q, { num: i + 1, total: C.list.length, picked: C.answers[i], reveal: true })}${expHTML(q, C.answers[i], 'compact')}</article>`).join('')}</div>`; el.disabled = true; return; }
   }
   if (route === 'simulasi') {
     if (d.smode) { simMode = d.smode; render(); return; }
