@@ -6,6 +6,7 @@ Web latihan Olimpiade Matematika Sains Indonesia (OMSI) untuk kelas 4 SD: IPA + 
 - `src/shell.html` — HTML + CSS (token warna di `:root`, mode gelap via `prefers-color-scheme` dan `data-theme`). Placeholder `<script>/*SCRIPTS*/</script>` diisi saat build.
 - `src/ipa.js` — bank soal IPA tulisan tangan: `I(level, topik, soal_id, soal_en, [opsi], penjelasan_id, penjelasan_en, fig?)`.
 - `src/gen.js` — helper (`fmt`, `both`, `NO`, `TMO`, `fr`, `sqFig`, `angFig`), **generator soal acak** `G(subj, topik, [level], fn)`, soal logika tetap `M(...)`, dan `CONTOH` (pembahasan contoh soal resmi).
+- `src/teori.js` — pembahasan bertahap: kartu **teori dasar** `TH` (dwibahasa, dengan visual), pemetaan soal → teori (`TH_RULES` untuk soal tetap, `TH_PREFIX` untuk generator, `CONTOH_TH`), pemecah langkah `stepsOf()` (memecah penjelasan per kalimat), pustaka visual `VZ` (tabel, model batang, grafik garis, jam, garis waktu, dll.), dan visual khusus per soal `VIZ` yang membaca parameter dari `key` generator.
 - `src/app.js` — aplikasi: router hash (`#beranda #latihan #tantangan #simulasi #contoh`), pengambilan soal `draw()`, tiga mode, lencana/XP, localStorage (prefix `omsi4_`).
 - `src/build.py` — gabungkan semuanya menjadi `index.html` di root (dibungkus IIFE).
 - `test/run.py` — uji end-to-end Playwright (desktop 1280 & HP 390): latihan, tantangan, simulasi, ganti bahasa; screenshot ke `test/shots/`.
@@ -22,6 +23,8 @@ Web latihan Olimpiade Matematika Sains Indonesia (OMSI) untuk kelas 4 SD: IPA + 
 - Untuk teks dwibahasa di generator pakai `both(L => L.t(id, en))`; angka lewat `L.n(x)` (ID: 1.234,5 / EN: 1,234.5). Opsi angka pakai `NO(benar, [pengecoh], satuan)`.
 - Topik valid: IPA `tumbuhan hewan ekosistem tubuh zat gaya energi bumi percobaan`; MTK `bilangan pecahan geometri pola cerita logika`. Topik baru harus ditambahkan juga ke `TOPIC` dan `TOPICS` di `app.js`.
 - Level: 1 Mudah (konsep), 2 Sedang (setara contoh OMSI), 3 Sulit (nalar beberapa langkah).
+- Penjelasan (`e`) ditulis sebagai kalimat-kalimat berurutan: setiap kalimat menjadi satu langkah di pembahasan. Awali kalimat baru dengan huruf kapital/angka/simbol agar terpecah dengan benar.
+- Soal baru otomatis mendapat teori lewat `TH_RULES`/`TH_PREFIX`; generator baru sebaiknya diberi entri `TH_PREFIX` dan, bila berguna, fungsi `VIZ[prefix]` yang membaca parameter dari `key`.
 
 ## Konfigurasi yang sering diubah (app.js)
 - `QT` — waktu per soal Tantangan (detik): Mudah 125, Sedang 110, Sulit 90.
