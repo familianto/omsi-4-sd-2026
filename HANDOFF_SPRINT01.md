@@ -11,6 +11,8 @@ Tanggal: 5 Desember 2026 (sehari sebelum babak penyisihan OMSI-11, Minggu 6 Des,
 
 - Pembahasan bertahap (5 Des): setiap soal di Latihan kini menampilkan teori dasar (61 kartu: 33 IPA, 28 Matematika; 35 dengan gambar/tabel), langkah penyelesaian bernomor, dan visual khusus soal (grafik, model batang, tabel kelipatan, jam, garis waktu, dll.). Di Simulasi/Tantangan/Daftar soal teori dilipat secara bawaan.
 
+- Menu OMSI 2026 (Asli) (6 Des): 40 soal riil penyisihan OMSI-11, ditulis ulang dwibahasa dengan gambar digambar ulang; kunci, pembahasan bertahap, penghitung skor dari jawaban anak, dan simulasi ulang 90 menit. Kunci = pengerjaan sendiri (no. 24, 29, 37 punya catatan tafsiran).
+
 ## Catatan
 - Contoh no. 8 (labirin) tidak diberi kunci karena harus ditelusuri pada gambar.
 - Kunci contoh no. 19 (difusi) adalah analisis sendiri, bukan kunci resmi.

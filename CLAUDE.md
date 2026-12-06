@@ -7,7 +7,8 @@ Web latihan Olimpiade Matematika Sains Indonesia (OMSI) untuk kelas 4 SD: IPA + 
 - `src/ipa.js` — bank soal IPA tulisan tangan: `I(level, topik, soal_id, soal_en, [opsi], penjelasan_id, penjelasan_en, fig?)`.
 - `src/gen.js` — helper (`fmt`, `both`, `NO`, `TMO`, `fr`, `sqFig`, `angFig`), **generator soal acak** `G(subj, topik, [level], fn)`, soal logika tetap `M(...)`, dan `CONTOH` (pembahasan contoh soal resmi).
 - `src/teori.js` — pembahasan bertahap: kartu **teori dasar** `TH` (dwibahasa, dengan visual), pemetaan soal → teori (`TH_RULES` untuk soal tetap, `TH_PREFIX` untuk generator, `CONTOH_TH`), pemecah langkah `stepsOf()` (memecah penjelasan per kalimat), pustaka visual `VZ` (tabel, model batang, grafik garis, jam, garis waktu, dll.), dan visual khusus per soal `VIZ` yang membaca parameter dari `key` generator.
-- `src/app.js` — aplikasi: router hash (`#beranda #latihan #tantangan #simulasi #contoh`), pengambilan soal `draw()`, tiga mode, lencana/XP, localStorage (prefix `omsi4_`).
+- `src/omsi2026.js` — **soal riil Penyisihan OMSI 2026** (`OMSI26`, 40 soal: 1–15 MTK, 16–40 IPA), ditulis ulang dwibahasa dengan gambar SVG buatan sendiri (`F26`). Urutan soal dan pilihan A–D **sama dengan naskah** (tidak diacak); `a` = indeks kunci. Berisi juga kartu teori tambahan (roda gigi, rute, xilem-floem, kingdom, otak, campuran, tuas, dll.). Label dua bahasa di dalam SVG memakai `BT()` (tspan), di HTML memakai `BI()`.
+- `src/app.js` — aplikasi: router hash (`#beranda #latihan #tantangan #simulasi #omsi2026 #contoh`), pengambilan soal `draw()`, tiga mode, lencana/XP, localStorage (prefix `omsi4_`).
 - `src/build.py` — gabungkan semuanya menjadi `index.html` di root (dibungkus IIFE).
 - `test/run.py` — uji end-to-end Playwright (desktop 1280 & HP 390): latihan, tantangan, simulasi, ganti bahasa; screenshot ke `test/shots/`.
 
@@ -25,6 +26,9 @@ Web latihan Olimpiade Matematika Sains Indonesia (OMSI) untuk kelas 4 SD: IPA + 
 - Level: 1 Mudah (konsep), 2 Sedang (setara contoh OMSI), 3 Sulit (nalar beberapa langkah).
 - Penjelasan (`e`) ditulis sebagai kalimat-kalimat berurutan: setiap kalimat menjadi satu langkah di pembahasan. Awali kalimat baru dengan huruf kapital/angka/simbol agar terpecah dengan benar.
 - Soal baru otomatis mendapat teori lewat `TH_RULES`/`TH_PREFIX`; generator baru sebaiknya diberi entri `TH_PREFIX` dan, bila berguna, fungsi `VIZ[prefix]` yang membaca parameter dari `key`.
+
+## Menu OMSI 2026 (Asli)
+Empat tab: Hitung skor (lembar jawaban 40 nomor, disimpan di localStorage `omsi4_o26ans`), Kunci jawaban, Pembahasan (format bertahap yang sama), Kerjakan ulang (`simStart26()` memakai mesin Simulasi dengan `SM.src = 'omsi2026'`, 90 menit, urutan asli). Kunci bukan kunci resmi panitia.
 
 ## Konfigurasi yang sering diubah (app.js)
 - `QT` — waktu per soal Tantangan (detik): Mudah 125, Sedang 110, Sulit 90.
