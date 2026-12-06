@@ -98,8 +98,8 @@ const ICON = {
 };
 
 /* ---------- Router ---------- */
-const ROUTES = ['beranda', 'latihan', 'tantangan', 'simulasi', 'contoh'];
-const NAVL = { beranda: ['Beranda', 'Home'], latihan: ['Latihan', 'Practice'], tantangan: ['Tantangan', 'Challenge'], simulasi: ['Simulasi OMSI', 'Mock Test'], contoh: ['Contoh OMSI', 'OMSI Sample'] };
+const ROUTES = ['beranda', 'latihan', 'tantangan', 'simulasi', 'omsi2026', 'contoh'];
+const NAVL = { beranda: ['Beranda', 'Home'], latihan: ['Latihan', 'Practice'], tantangan: ['Tantangan', 'Challenge'], simulasi: ['Simulasi OMSI', 'Mock Test'], omsi2026: ['OMSI 2026 (Asli)', 'OMSI 2026 (Real)'], contoh: ['Contoh OMSI', 'OMSI Sample'] };
 let route = 'beranda';
 function renderNav() {
   $('#nav').innerHTML = ROUTES.map(r => `<a href="#${r}" ${r === route ? 'aria-current="page"' : ''}>${t(NAVL[r][0], NAVL[r][1])}</a>`).join('');
@@ -110,7 +110,7 @@ function renderNav() {
 function render() {
   renderNav();
   const app = $('#app');
-  const v = { beranda: vHome, latihan: vPractice, tantangan: vChallenge, simulasi: vSim, contoh: vSample }[route] || vHome;
+  const v = { beranda: vHome, latihan: vPractice, tantangan: vChallenge, simulasi: vSim, omsi2026: vOmsi26, contoh: vSample }[route] || vHome;
   app.innerHTML = v() + `<p class="foot narrow">${t('Soal latihan disusun sendiri mengikuti format OMSI (25 IPA + 15 Matematika, 90 menit, benar +4, salah −1, kosong 0). Bukan soal atau kunci resmi panitia. Kemajuan disimpan di browser perangkat ini.', 'Practice questions written to follow the OMSI format (25 Science + 15 Maths, 90 minutes, correct +4, wrong −1, blank 0). Not official questions or answer keys. Progress is saved in this device\'s browser.')}</p>`;
   after[route]?.();
 }
@@ -135,6 +135,7 @@ function vHome() {
   <a class="mode" href="#tantangan">${ICON.ch}<h3>${t('Tantangan kilat', 'Speed challenge')}</h3><p>${t('10 soal berwaktu. Jawab cepat dan benar untuk poin besar, kumpulkan bintang dan lencana.', '10 timed questions. Answer fast and right for big points, collect stars and badges.')}</p><span class="go">${t('Main tantangan →', 'Play a challenge →')}</span></a>
   <a class="mode main" href="#simulasi">${ICON.sim}<h3>${t('Simulasi OMSI', 'OMSI mock test')}</h3><p>${t('40 soal · 90 menit · benar +4, salah −1, kosong 0. Nilai langsung keluar, lengkap dengan pembahasan.', '40 questions · 90 minutes · correct +4, wrong −1, blank 0. Instant score with full explanations.')}</p><span class="go">${t('Mulai simulasi →', 'Start mock test →')}</span></a>
 </section>
+<a class="realcard" href="#omsi2026"><span class="chip">${t('Soal asli', 'Real paper')}</span><span><b>${t('Penyisihan OMSI 2026 · SD', 'OMSI 2026 qualifying round · primary')}</b><br><span class="mut">${t('40 soal asli dengan kunci, pembahasan, penghitung skor dari jawaban anak, dan simulasi ulang 90 menit.', '40 real questions with answers, worked solutions, a score calculator for your child\'s answers, and a 90-minute retake.')}</span></span><span class="go">→</span></a>
 <section class="stack" style="--g:14px">
   <h2>${t('Kemajuanmu', 'Your progress')}</h2>
   <div class="stats">
@@ -290,6 +291,11 @@ function simStart() {
   SM = { mode: simMode, l, qs: [...m, ...i], ans: Array(cfg.mtk + cfg.ipa).fill(null), flag: Array(cfg.mtk + cfg.ipa).fill(false), cur: 0, startAt: Date.now(), endAt: Date.now() + cfg.min * 60000, done: false };
   simSave(); simView = 'run'; render(); window.scrollTo(0, 0);
 }
+function simStart26() {
+  const qs = OMSI26.map(toQ26);
+  SM = { mode: 'full', l: 2, src: 'omsi2026', qs, ans: Array(qs.length).fill(null), flag: Array(qs.length).fill(false), cur: 0, startAt: Date.now(), endAt: Date.now() + 90 * 60000, done: false };
+  simSave(); logDay(); simView = 'run'; go('simulasi'); window.scrollTo(0, 0);
+}
 function simScore(s) {
   let ok = 0, no = 0, bl = 0; const by = { ipa: [0, 0, 0], mtk: [0, 0, 0] };
   s.qs.forEach((q, i) => { const a = s.ans[i]; const k = a == null ? 2 : a === q.ans ? 0 : 1; by[q.subj][k]++; if (k === 0) ok++; else if (k === 1) no++; else bl++; });
@@ -298,7 +304,7 @@ function simScore(s) {
 function simFinish() {
   clearInterval(simTimer); SM.done = true; SM.finishedAt = Math.min(Date.now(), SM.endAt);
   const r = simScore(SM), h = store.get('simHist', []);
-  h.unshift({ at: SM.finishedAt, mode: SM.mode, l: SM.l, score: r.score, max: r.max, ok: r.ok, no: r.no, bl: r.bl, dur: Math.round((SM.finishedAt - SM.startAt) / 1000) });
+  h.unshift({ at: SM.finishedAt, mode: SM.mode, src: SM.src || null, l: SM.l, score: r.score, max: r.max, ok: r.ok, no: r.no, bl: r.bl, dur: Math.round((SM.finishedAt - SM.startAt) / 1000) });
   store.set('simHist', h.slice(0, 20));
   SM.qs.forEach((q, i) => countOk(q, SM.ans[i] === q.ans));
   const nb = []; if (award('sim')) nb.push('sim'); if (SM.mode === 'full' && r.score >= 100 && award('sim100')) nb.push('sim100'); checkPassive();
@@ -322,7 +328,7 @@ function vSim() {
     <li>${t('Tekan bulatan jawaban untuk memilih, tekan lagi untuk mengosongkan. Tandai "Ragu-ragu" agar mudah dicek kembali.', 'Tap an answer bubble to choose it, tap again to clear it. Mark "Unsure" to come back later.')}</li>
     <li>${t('Setiap simulasi memakai soal baru dengan urutan acak. Soal yang sudah pernah muncul diprioritaskan paling akhir.', 'Every mock test uses new questions in a random order. Questions you have already seen are used last.')}</li></ul></div>
   <div><button class="btn acc" data-act="sstart" style="min-width:220px">${t('Mulai simulasi', 'Start mock test')}</button></div>
-  ${hist.length ? `<div class="stack" style="--g:12px"><h2>${t('Riwayat', 'History')}</h2><div class="scroll"><table class="tbl"><thead><tr><th>${t('Tanggal', 'Date')}</th><th>${t('Paket', 'Format')}</th><th>Level</th><th>${t('Benar', 'Right')}</th><th>${t('Salah', 'Wrong')}</th><th>${t('Kosong', 'Blank')}</th><th>${t('Nilai', 'Score')}</th></tr></thead><tbody>${hist.map(h => `<tr><td>${new Date(h.at).toLocaleDateString(S.lang === 'id' ? 'id-ID' : 'en-GB', { day: 'numeric', month: 'short' })} ${new Date(h.at).toLocaleTimeString(S.lang === 'id' ? 'id-ID' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</td><td>${h.mode === 'full' ? t('Penuh', 'Full') : t('Singkat', 'Short')}</td><td>${lvName(h.l)}</td><td>${h.ok}</td><td>${h.no}</td><td>${h.bl}</td><td><b>${h.score}</b> / ${h.max}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>`;
+  ${hist.length ? `<div class="stack" style="--g:12px"><h2>${t('Riwayat', 'History')}</h2><div class="scroll"><table class="tbl"><thead><tr><th>${t('Tanggal', 'Date')}</th><th>${t('Paket', 'Format')}</th><th>Level</th><th>${t('Benar', 'Right')}</th><th>${t('Salah', 'Wrong')}</th><th>${t('Kosong', 'Blank')}</th><th>${t('Nilai', 'Score')}</th></tr></thead><tbody>${hist.map(h => `<tr><td>${new Date(h.at).toLocaleDateString(S.lang === 'id' ? 'id-ID' : 'en-GB', { day: 'numeric', month: 'short' })} ${new Date(h.at).toLocaleTimeString(S.lang === 'id' ? 'id-ID' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</td><td>${h.src === 'omsi2026' ? 'OMSI 2026' : h.mode === 'full' ? t('Penuh', 'Full') : t('Singkat', 'Short')}</td><td>${h.src === 'omsi2026' ? t('Asli', 'Real') : lvName(h.l)}</td><td>${h.ok}</td><td>${h.no}</td><td>${h.bl}</td><td><b>${h.score}</b> / ${h.max}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>`;
 }
 function simRun() {
   const s = SM, q = s.qs[s.cur], n = s.qs.length, answered = s.ans.filter(a => a != null).length, mt = SIMCFG[s.mode].mtk;
@@ -345,13 +351,13 @@ function simResult() {
   const msg = pct >= .75 ? t('Luar biasa! Kamu sangat siap.', 'Outstanding! You are well prepared.') : pct >= .5 ? t('Bagus! Tinggal sedikit lagi.', 'Good work! Nearly there.') : pct >= .3 ? t('Lumayan. Pelajari pembahasannya, lalu coba lagi.', 'Not bad. Study the explanations and try again.') : t('Ayo berlatih lagi dengan level yang lebih mudah dulu.', 'Let\'s practise more, starting with an easier level.');
   const list = s.qs.map((q, i) => ({ q, i, a: s.ans[i] })).filter(x => reviewFilter === 'all' || (reviewFilter === 'no' && x.a != null && x.a !== x.q.ans) || (reviewFilter === 'bl' && x.a == null) || (reviewFilter === 'ok' && x.a === x.q.ans));
   const rows = ['mtk', 'ipa'].map(k => { const b = r.by[k]; return `<tr><td>${t(SUBJ[k][0], SUBJ[k][1])}</td><td>${b[0]}</td><td>${b[1]}</td><td>${b[2]}</td><td><b>${nf(b[0] * 4 - b[1])}</b></td></tr>`; }).join('');
-  return `<div class="narrow stack" style="--g:28px"><h1>${t('Hasil simulasi', 'Mock test results')}</h1>
+  return `<div class="narrow stack" style="--g:28px"><h1>${s.src === 'omsi2026' ? t('Hasil simulasi OMSI 2026 (soal asli)', 'OMSI 2026 retake results (real paper)') : t('Hasil simulasi', 'Mock test results')}</h1>
   <section class="card score"><svg class="ring" viewBox="0 0 150 150"><circle class="bg" cx="75" cy="75" r="62"/><circle class="fg" cx="75" cy="75" r="62" stroke-dasharray="${C2}" stroke-dashoffset="${C2 * (1 - pct)}"/><text x="75" y="80" text-anchor="middle">${nf(r.score)}</text><text class="s" x="75" y="102" text-anchor="middle">${t('dari', 'of')} ${r.max}</text></svg>
   <div class="stack" style="--g:12px"><h2>${msg}</h2><div class="row"><span class="chip ok">${t('Benar', 'Right')} ${r.ok} × 4</span><span class="chip no">${t('Salah', 'Wrong')} ${r.no} × −1</span><span class="chip">${t('Kosong', 'Blank')} ${r.bl} × 0</span></div>
-  <p class="mut" style="font-size:15px">${t('Paket', 'Format')} ${s.mode === 'full' ? t('penuh', 'full') : t('singkat', 'short')} · ${lvName(s.l)} · ${t('waktu', 'time')} ${fmtTime(dur)}</p></div></section>
+  <p class="mut" style="font-size:15px">${s.src === 'omsi2026' ? t('Soal asli penyisihan OMSI 2026', 'Real OMSI 2026 paper') : `${t('Paket', 'Format')} ${s.mode === 'full' ? t('penuh', 'full') : t('singkat', 'short')} · ${lvName(s.l)}`} · ${t('waktu', 'time')} ${fmtTime(dur)}</p></div></section>
   <div class="scroll"><table class="tbl"><thead><tr><th>${t('Mapel', 'Subject')}</th><th>${t('Benar', 'Right')}</th><th>${t('Salah', 'Wrong')}</th><th>${t('Kosong', 'Blank')}</th><th>${t('Nilai', 'Score')}</th></tr></thead><tbody>${rows}</tbody></table></div>
   ${s.newBadges?.length ? `<div class="card soft"><div class="label" style="margin-bottom:10px">${t('Lencana baru', 'New badges')}</div><div class="badges">${s.newBadges.map(id => { const b = BADGES.find(x => x[0] === id); return `<div class="badge on"><span class="md">${b[5]}</span><span><b>${t(b[1], b[2])}</b></span></div>`; }).join('')}</div></div>` : ''}
-  <div class="row"><button class="btn acc" data-act="snew">${t('Simulasi lagi (soal baru)', 'New mock test (new questions)')}</button><button class="btn" data-act="ssetup">${t('Ganti paket / level', 'Change format / level')}</button></div>
+  <div class="row"><button class="btn acc" data-act="snew">${s.src === 'omsi2026' ? t('Ulangi soal OMSI 2026', 'Retake the OMSI 2026 paper') : t('Simulasi lagi (soal baru)', 'New mock test (new questions)')}</button><button class="btn" data-act="ssetup">${t('Ganti paket / level', 'Change format / level')}</button></div>
   <section class="stack" style="--g:16px"><h2>${t('Jawaban & pembahasan', 'Answers & explanations')}</h2>
   <div class="grid">${s.qs.map((q, i) => `<button data-rgoto="${i}" class="${s.ans[i] == null ? '' : s.ans[i] === q.ans ? 'r-ok' : 'r-no'}">${i + 1}</button>`).join('')}</div>
   <div class="seg" role="group">${[['all', 'Semua', 'All'], ['no', 'Salah', 'Wrong'], ['bl', 'Kosong', 'Blank'], ['ok', 'Benar', 'Right']].map(f => `<button data-rf="${f[0]}" aria-pressed="${reviewFilter === f[0]}">${t(f[1], f[2])}</button>`).join('')}</div>
@@ -370,6 +376,46 @@ function vSample() {
   <div class="qlist">${CONTOH.map(c => `<article class="qd"><div class="qmeta" style="margin-bottom:10px"><span class="qnum">${t('No.', 'No.')} ${c.n}</span><span class="chip">${t(SUBJ[c.s][0], SUBJ[c.s][1])}</span></div><div class="qtext" style="font-size:18px">${tx(c.q)}</div>${c.fig ? `<div class="figwrap">${c.fig}</div>` : ''}
   <ul class="olist">${c.o.map((o, j) => `<li data-k="${j === c.a ? 1 : 0}"><span class="bub">${LET[j]}</span><span>${tx(o)}</span></li>`).join('')}</ul>
   <details><summary>${t('Lihat kunci & pembahasan', 'Show answer & explanation')}</summary>${c.a >= 0 ? expHTML({ key: 'c' + c.n, vkey: CONTOH_KEY[c.n], th: CONTOH_TH[c.n] || TH_PREFIX[keyPrefix(CONTOH_KEY[c.n])], q: c.q, e: c.e, opts: c.o, ans: c.a, t: c.s === 'ipa' ? 'percobaan' : 'logika', subj: c.s }, c.a, 'full').replace(/<div class="h">.*?<\/div>/, `<div class="h">${t('Jawaban', 'Answer')}: ${LET[c.a]}</div>`) : `<div class="exp"><div class="h">${t('Lihat gambar pada lembar contoh', 'See the picture on the sample sheet')}</div><div>${tx(c.e)}</div></div>`}</details></article>`).join('')}</div></div>`;
+}
+
+/* ---------- Soal asli OMSI 2026 ---------- */
+const toQ26 = it => ({ key: 'o26-' + it.n, vkey: it.vkey, th: it.th, subj: it.s, l: 2, t: it.t, q: it.q, fig: it.fig || '', opts: it.o, ans: it.a, e: it.e });
+const O26 = { tab: 'skor', f: 'all', show: false, ans: (() => { const v = store.get('o26ans', null); return Array.isArray(v) && v.length === 40 ? v : Array(40).fill(null); })() };
+function o26Score() {
+  const r = { ok: 0, no: 0, bl: 0, by: { mtk: [0, 0, 0], ipa: [0, 0, 0] }, wrong: [] };
+  OMSI26.forEach((it, i) => { const x = O26.ans[i], k = x == null ? 2 : x === it.a ? 0 : 1; r.by[it.s][k]++; if (k === 0) r.ok++; else if (k === 1) { r.no++; r.wrong.push(it.n); } else r.bl++; });
+  r.score = r.ok * 4 - r.no; return r;
+}
+function vOmsi26() {
+  const tabs = [['skor', 'Hitung skor', 'Score calculator'], ['kunci', 'Kunci jawaban', 'Answer key'], ['bahas', 'Pembahasan', 'Worked solutions'], ['ulang', 'Kerjakan ulang', 'Retake']];
+  let body = '';
+  if (O26.tab === 'kunci') {
+    body = `<p class="mut">${t('Ketuk nomor untuk membuka pembahasannya.', 'Tap a number to open its solution.')}</p>
+    ${[['mtk', 'Matematika · 1–15', 'Maths · 1–15'], ['ipa', 'IPA · 16–40', 'Science · 16–40']].map(([s, li, le]) => `<div class="sec">${t(li, le)}</div><div class="keygrid">${OMSI26.filter(x => x.s === s).map(x => `<button data-o26go="${x.n}"><span>${x.n}</span><b>${LET[x.a]}</b></button>`).join('')}</div>`).join('')}`;
+  } else if (O26.tab === 'bahas') {
+    const list = OMSI26.filter(x => O26.f === 'all' || x.s === O26.f);
+    body = `<div class="seg" role="group">${[['all', 'Semua', 'All'], ['mtk', 'Matematika', 'Maths'], ['ipa', 'IPA', 'Science']].map(f => `<button data-o26f="${f[0]}" aria-pressed="${O26.f === f[0]}">${t(f[1], f[2])}</button>`).join('')}</div>
+    <div class="qlist">${list.map(it => { const q = toQ26(it); return `<article class="qd" id="o26-${it.n}"><div class="qmeta" style="margin-bottom:10px"><span class="qnum">${t('No.', 'No.')} ${it.n}</span><span class="row" style="gap:6px"><span class="chip">${t(SUBJ[it.s][0], SUBJ[it.s][1])} · ${t(TOPIC[it.t][0], TOPIC[it.t][1])}</span>${O26.ans[it.n - 1] != null ? `<span class="chip ${O26.ans[it.n - 1] === it.a ? 'ok' : 'no'}">${t('Jawaban anak', 'Child\'s answer')}: ${LET[O26.ans[it.n - 1]]}</span>` : ''}</span></div><div class="qtext" style="font-size:18px">${tx(it.q)}</div>${it.fig ? `<div class="figwrap">${it.fig}</div>` : ''}
+    <ul class="olist">${it.o.map((o, j) => `<li data-k="${j === it.a ? 1 : 0}"><span class="bub">${LET[j]}</span><span>${tx(o)}</span></li>`).join('')}</ul>
+    <details><summary>${t('Lihat kunci & pembahasan', 'Show answer & explanation')}</summary>${expHTML(q, q.ans, 'full').replace(/<div class="h">.*?<\/div>/, `<div class="h">${t('Jawaban', 'Answer')}: ${LET[it.a]}</div>`)}</details></article>`; }).join('')}</div>`;
+  } else if (O26.tab === 'ulang') {
+    body = `<div class="card soft stack" style="--g:14px"><p>${t('Kerjakan ulang 40 soal asli ini dengan aturan OMSI: 90 menit, benar +4, salah −1, kosong 0. Urutan soal dan pilihan sama dengan naskah ujian. Nilai dan pembahasan muncul otomatis di akhir.', 'Retake these 40 real questions under OMSI rules: 90 minutes, correct +4, wrong −1, blank 0. Questions and options are in the same order as the paper. The score and solutions appear automatically at the end.')}</p><div><button class="btn acc" data-act="o26sim">${t('Mulai simulasi 90 menit', 'Start the 90-minute retake')}</button></div></div>`;
+  } else {
+    const r = o26Score(), filled = O26.ans.filter(x => x != null).length;
+    const row = it => { const i = it.n - 1, x = O26.ans[i], show = O26.show && x != null, ok = x === it.a; return `<div class="ljk ${show ? (ok ? 'is-ok' : 'is-no') : ''}"><b>${it.n}</b>${LET.map((L2, j) => `<button data-o26a="${i}-${j}" class="${x === j ? 'sel' : ''} ${O26.show && x != null && j === it.a ? 'key' : ''}" aria-pressed="${x === j}" aria-label="${it.n}${L2}">${L2}</button>`).join('')}<em>${show ? (ok ? '✓' : '✗') : ''}</em></div>`; };
+    body = `<p class="mut">${t('Isi jawaban anak sesuai lembar jawabannya (ketuk lagi untuk mengosongkan), lalu tekan Hitung skor.', 'Enter your child\'s answers from their answer sheet (tap again to clear), then press Calculate.')}</p>
+    ${O26.show ? `<section class="card score26"><div><div class="label">${t('Perkiraan nilai', 'Estimated score')}</div><div class="big26">${nf(r.score)} <span class="mut">/ 160</span></div></div><div class="row"><span class="chip ok">${t('Benar', 'Right')} ${r.ok} × 4</span><span class="chip no">${t('Salah', 'Wrong')} ${r.no} × −1</span><span class="chip">${t('Kosong', 'Blank')} ${r.bl}</span></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>${t('Mapel', 'Subject')}</th><th>${t('Benar', 'Right')}</th><th>${t('Salah', 'Wrong')}</th><th>${t('Kosong', 'Blank')}</th><th>${t('Nilai', 'Score')}</th></tr></thead><tbody>${['mtk', 'ipa'].map(k => { const b = r.by[k]; return `<tr><td>${t(SUBJ[k][0], SUBJ[k][1])}</td><td>${b[0]}</td><td>${b[1]}</td><td>${b[2]}</td><td><b>${nf(b[0] * 4 - b[1])}</b></td></tr>`; }).join('')}</tbody></table></div>
+    ${r.wrong.length ? `<div><div class="label" style="margin-bottom:8px">${t('Soal yang salah, ketuk untuk melihat pembahasan', 'Wrong answers, tap to see the solution')}</div><div class="cps">${r.wrong.map(n => `<button class="chipbtn" data-o26go="${n}">${n}</button>`).join('')}</div></div>` : ''}
+    <p class="mut" style="font-size:14px">${t('Berdasarkan kunci yang kami susun sendiri, bukan kunci resmi panitia.', 'Based on our own answer key, not the official one.')}</p></section>` : ''}
+    <div class="row"><button class="btn pri" data-act="o26calc" ${filled ? '' : 'disabled'}>${O26.show ? t('Sembunyikan koreksi', 'Hide marking') : t('Hitung skor', 'Calculate score')}</button><button class="btn" data-act="o26reset" ${filled ? '' : 'disabled'}>${t('Kosongkan semua', 'Clear all')}</button><span class="label">${filled}/40 ${t('terisi', 'filled')}</span></div>
+    <div class="sec">${t('Matematika · 1–15', 'Maths · 1–15')}</div><div class="ljkgrid">${OMSI26.filter(x => x.s === 'mtk').map(row).join('')}</div>
+    <div class="sec">${t('IPA · 16–40', 'Science · 16–40')}</div><div class="ljkgrid">${OMSI26.filter(x => x.s === 'ipa').map(row).join('')}</div>`;
+  }
+  return `<div class="narrow stack" style="--g:24px"><h1>${t('Soal asli Penyisihan OMSI 2026 · SD', 'Real OMSI 2026 qualifying paper · primary')}</h1>
+  <p class="mut" style="font-size:18px">${t('40 soal penyisihan OMSI-11 (6 Desember 2026): 15 Matematika dan 25 IPA. Soal ditulis ulang dan gambarnya digambar ulang; urutan soal dan pilihan A–D sama dengan naskah. Kunci dan pembahasan disusun sendiri, bukan kunci resmi panitia.', 'The 40 questions from the OMSI-11 qualifying round (6 December 2026): 15 Maths and 25 Science. Questions are rewritten and figures redrawn; question and A–D option order match the paper. Answers and solutions are our own, not the official key.')}</p>
+  <div class="seg" role="group">${tabs.map(x => `<button data-o26tab="${x[0]}" aria-pressed="${O26.tab === x[0]}">${t(x[1], x[2])}</button>`).join('')}</div>
+  ${body}</div>`;
 }
 
 /* ---------- Event ---------- */
@@ -399,6 +445,7 @@ document.addEventListener('click', e => {
   }
   if (route === 'simulasi') {
     if (d.smode) { simMode = d.smode; render(); return; }
+    if (d.act === 'snew' && SM && SM.done && SM.src === 'omsi2026') return simStart26();
     if (d.act === 'sstart' || d.act === 'snew') { if (SM && !SM.done && SM.endAt > Date.now()) return dialog(`<h3>${t('Mulai ulang?', 'Start over?')}</h3><p class="mut">${t('Simulasi yang belum selesai akan dihapus.', 'Your unfinished mock test will be discarded.')}</p>`, [{ label: t('Batal', 'Cancel') }, { label: t('Mulai baru', 'Start new'), cls: 'pri', fn: simStart }]); return simStart(); }
     if (d.act === 'sresume') { simView = 'run'; render(); return; }
     if (d.act === 'sdiscard') { SM = null; store.set('simRun', null); simView = 'setup'; render(); return; }
@@ -413,6 +460,15 @@ document.addEventListener('click', e => {
     }
     if (d.rf) { reviewFilter = d.rf; render(); return; }
     if (d.rgoto != null) { if (reviewFilter !== 'all') { reviewFilter = 'all'; render(); } $('#rv' + d.rgoto)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  }
+  if (route === 'omsi2026') {
+    if (d.o26tab) { O26.tab = d.o26tab; render(); return; }
+    if (d.o26f) { O26.f = d.o26f; render(); return; }
+    if (d.o26a) { const [i, j] = d.o26a.split('-').map(Number); O26.ans[i] = O26.ans[i] === j ? null : j; store.set('o26ans', O26.ans); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+    if (d.act === 'o26calc') { O26.show = !O26.show; render(); return; }
+    if (d.act === 'o26reset') return dialog(`<h3>${t('Kosongkan semua jawaban?', 'Clear all answers?')}</h3>`, [{ label: t('Batal', 'Cancel') }, { label: t('Kosongkan', 'Clear'), cls: 'pri', fn: () => { O26.ans = Array(40).fill(null); O26.show = false; store.set('o26ans', O26.ans); render(); } }]);
+    if (d.o26go) { O26.tab = 'bahas'; O26.f = 'all'; render(); const el = document.getElementById('o26-' + d.o26go); if (el) { el.querySelector('details')?.setAttribute('open', ''); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+    if (d.act === 'o26sim') { if (SM && !SM.done && SM.endAt > Date.now()) return dialog(`<h3>${t('Mulai ulang?', 'Start over?')}</h3><p class="mut">${t('Simulasi yang belum selesai akan dihapus.', 'Your unfinished mock test will be discarded.')}</p>`, [{ label: t('Batal', 'Cancel') }, { label: t('Mulai', 'Start'), cls: 'pri', fn: simStart26 }]); return simStart26(); }
   }
   if (route === 'contoh' && d.act === 'contoh-practice') { P.src = 'contoh'; P.mode = 'one'; P.list = []; P.i = 0; P.picked = null; P.checked = false; P.ok = 0; P.done = 0; practiceDraw(); go('latihan'); return; }
 });
